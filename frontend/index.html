@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Log Monitoring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-hover: #f8fafc;
+            --sidebar: #ffffff;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #e0e7ff;
+            --accent: #0ea5e9;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --warning: #f59e0b;
+            --warning-bg: #fef3c7;
+            --success: #10b981;
+            --success-bg: #d1fae5;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.dark {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #334155;
+            --sidebar: #0b1120;
+            --text-heading: #f8fafc;
+            --text-body: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --primary-light: #312e81;
+            --accent: #38bdf8;
+            --danger: #f87171;
+            --danger-bg: #7f1d1d;
+            --warning: #fbbf24;
+            --warning-bg: #78350f;
+            --success: #34d399;
+            --success-bg: #064e3b;
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text-body);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4 { color: var(--text-heading); font-weight: 700; }
+        
+        button, input, select { font: inherit; outline: none; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 8px; padding: 10px 16px; border-radius: var(--radius-md);
+            font-weight: 600; font-size: 14px; cursor: pointer; transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-primary {
+            background: var(--primary); color: white;
+            box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.39);
+        }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+
+        .btn-ghost { background: transparent; color: var(--text-body); }
+        .btn-ghost:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-heading); }
+
+        .btn-outline { border-color: var(--border); background: var(--surface); color: var(--text-heading); }
+        .btn-outline:hover:not(:disabled) { border-color: var(--text-muted); }
+
+        input, select {
+            width: 100%; padding: 10px 14px; border: 1px solid var(--border);
+            border-radius: var(--radius-md); background: var(--surface); color: var(--text-heading);
+            font-size: 14px; transition: var(--transition);
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+
+        .hidden { display: none !important; }
+
+        /* ======================== 
+           LANDING PAGE 
+        ======================== */
+        .landing-container {
+            min-height: 100vh;
+            background: radial-gradient(circle at top, var(--primary-light) 0%, var(--bg) 40%);
+        }
+
+        .landing-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 24px 48px; max-width: 1400px; margin: 0 auto;
+        }
+
+        .brand-logo {
+            display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; color: var(--text-heading);
+        }
+
+        .brand-icon {
+            width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: var(--radius-lg); display: grid; place-items: center; color: white; font-weight: 800;
+        }
+
+        .landing-hero {
+            max-width: 1200px; margin: 80px auto; padding: 0 24px;
+            display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 64px; align-items: center;
+        }
+
+        .hero-text h1 { font-size: 56px; line-height: 1.1; margin-bottom: 24px; letter-spacing: -0.02em; }
+        .hero-text p { font-size: 18px; color: var(--text-muted); line-height: 1.6; margin-bottom: 32px; }
+        
+        .hero-features { display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+        .feature-item { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+        .feature-item svg { color: var(--success); width: 20px; height: 20px; }
+
+        .auth-card {
+            background: rgba(var(--surface), 0.8); backdrop-filter: blur(16px);
+            border: 1px solid var(--border); border-radius: var(--radius-xl);
+            padding: 40px; box-shadow: var(--shadow-lg);
+        }
+
+        .auth-switch { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: var(--radius-md); margin-bottom: 24px; }
+        .auth-switch button { flex: 1; border-radius: 6px; padding: 8px 0; background: transparent; color: var(--text-muted); font-weight: 500; transition: var(--transition); }
+        .auth-switch button.active { background: var(--surface); color: var(--text-heading); box-shadow: var(--shadow-sm); }
+
+        .auth-card h2 { font-size: 24px; margin-bottom: 8px; }
+        .auth-card p { color: var(--text-muted); margin-bottom: 24px; font-size: 14px; }
+        .auth-form { display: grid; gap: 16px; }
+
+        /* ======================== 
+           APP LAYOUT (SIDEBAR) 
+        ======================== */
+        .app-shell { display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar {
+            width: 260px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 24px 16px; z-index: 10;
+        }
+
+        .sidebar .brand-logo { margin-bottom: 40px; padding: 0 8px; }
+
+        .nav-links { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px;
+            border-radius: var(--radius-md); color: var(--text-muted); font-weight: 500;
+            background: transparent; border: none; cursor: pointer; text-align: left; transition: var(--transition);
+        }
+        .nav-btn:hover { background: var(--surface-hover); color: var(--text-heading); }
+        .nav-btn.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+        
+        .nav-icon { width: 20px; height: 20px; }
+
+        .sidebar-bottom { padding-top: 24px; border-top: 1px solid var(--border); }
+
+        .main-content {
+            flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+        }
+
+        .top-header {
+            height: 70px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center;
+            padding: 0 40px; background: rgba(var(--surface), 0.8); backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border); z-index: 5;
+        }
+
+        .view-title { font-size: 20px; font-weight: 700; }
+
+        .view-container { flex: 1; overflow-y: auto; padding: 40px; position: relative; }
+        
+        .view { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ======================== 
+           COMPONENTS 
+        ======================== */
+        .card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+            padding: 20px; box-shadow: var(--shadow-sm); transition: var(--transition);
+        }
+        .card:hover { box-shadow: var(--shadow-md); border-color: var(--text-muted); }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 32px; }
+        .kpi-card { display: flex; flex-direction: column; gap: 8px; }
+        .kpi-title { font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .kpi-value { font-size: 36px; font-weight: 800; color: var(--text-heading); line-height: 1; }
+
+        .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 32px; }
+        @media (max-width: 1024px) { .chart-grid { grid-template-columns: 1fr; } }
+        .chart-box { position: relative; height: 300px; width: 100%; margin-top: 16px; }
+
+        .badge {
+            display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 9999px; font-size: 12px; font-weight: 700;
+        }
+        .badge.high { background: var(--danger-bg); color: var(--danger); }
+        .badge.medium { background: var(--warning-bg); color: var(--warning); }
+        .badge.low { background: var(--success-bg); color: var(--success); }
+
+        .incident-alert {
+            background: linear-gradient(to right, var(--danger-bg), var(--surface));
+            border-left: 4px solid var(--danger); margin-bottom: 24px; padding: 16px 20px;
+        }
+        .incident-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .incident-title { color: var(--danger); font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+
+        .toolbar { display: flex; gap: 16px; margin-bottom: 24px; }
+        .toolbar input { flex: 1; max-width: 400px; }
+        .toolbar select { width: 200px; }
+
+        .data-list { display: grid; gap: 16px; }
+        
+        .log-item { display: flex; flex-direction: column; gap: 8px; position: relative; padding-left: 16px; border-radius: var(--radius-md); }
+        .log-item::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--accent); }
+        .log-item.anomaly::before { background: var(--warning); }
+        .log-item.incident::before { background: var(--danger); }
+
+        .log-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); }
+        .log-message { font-family: monospace; font-size: 14px; color: var(--text-heading); background: var(--bg); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border); overflow-x: auto; white-space: pre-wrap; }
+
+        .action-row { display: flex; gap: 8px; margin-top: 12px; }
+
+        .chat-container {
+            margin-top: 16px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: var(--radius-md); overflow: hidden;
+        }
+        .chat-messages { max-height: 300px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .chat-msg { padding: 12px 14px; border-radius: var(--radius-md); font-size: 14px; max-width: 85%; }
+        .chat-msg.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .chat-msg.ai { background: var(--surface); color: var(--text-heading); align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid var(--border); }
+        .chat-input-area { display: flex; gap: 8px; padding: 12px; background: var(--surface); border-top: 1px solid var(--border); }
+        
+        .live-stream-container { background: #0f172a; border-radius: var(--radius-lg); height: 75vh; overflow-y: auto; padding: 24px; font-family: monospace; color: #a5b4fc; box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+        .live-stream-container .log-item { padding: 8px 0; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+        .live-stream-container .log-item:last-child { border-bottom: none; }
+        body.light .live-stream-container { background: #1e293b; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .empty-state svg { width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+<!-- LANDING PAGE -->
+<div id="landingView" class="landing-container">
+    <header class="landing-header">
+        <div class="brand-logo">
+            <div class="brand-icon">AI</div>
+            Log Monitor
+        </div>
+        <button id="themeToggleLanding" class="btn btn-ghost">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        </button>
+    </header>
+
+    <main class="landing-hero">
+        <div class="hero-text">
+            <h1>Automate anomaly detection. <br>Explain logic with AI.</h1>
+            <p>Stream logs locally from your system, detect unusual patterns in real-time without cloud lag, and instantly debug incidents using an on-demand, privacy-first local Ollama GenAI integration.</p>
+            
+            <div class="hero-features">
+                <div class="feature-item">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                    Adaptive Thresholding via User Feedback (👍/👎)
+                </div>
+                <div class="feature-item">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                    Automatic Incident Grouping
+                </div>
+                <div class="feature-item">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                    Multi-turn Contextual AI Chat per Anomaly
+                </div>
+            </div>
+        </div>
+        
+        <div class="auth-card">
+            <div class="auth-switch">
+                <button id="loginTab" class="active">Sign In</button>
+                <button id="registerTab">Create Account</button>
+            </div>
+            <h2 id="authTitle">Welcome Back</h2>
+            <p id="authSubtitle">Access your live streaming dashboard.</p>
+            
+            <div class="auth-form">
+                <input type="text" id="username" placeholder="Username" autocomplete="username">
+                <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+                <button id="authBtn" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">Sign In</button>
+                <p id="authMessage" style="color: var(--danger); font-size: 13px; text-align: center; height: 16px;"></p>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- DASHBOARD APP LAYOUT -->
+<div id="appShell" class="app-shell hidden">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand-logo" style="margin-bottom: 32px;">
+            <div class="brand-icon" style="width: 32px; height: 32px; font-size: 14px;">AI</div>
+            Log Monitor
+        </div>
+
+        <nav class="nav-links">
+            <button class="nav-btn active" data-target="overview">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                Overview
+            </button>
+            <button class="nav-btn" data-target="livestream">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                Live Stream
+                <span class="badge low" style="margin-left: auto;">Live</span>
+            </button>
+            <button class="nav-btn" data-target="anomalies">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                Anomalies
+            </button>
+            <button class="nav-btn" data-target="settings">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Settings
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <button id="logoutBtn" class="nav-btn text-danger">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <header class="top-header">
+            <h1 class="view-title" id="headerTitle">Overview</h1>
+            <div style="display: flex; gap: 12px; align-items: center;">
+                <button id="themeToggleApp" class="btn btn-ghost">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+                <div class="brand-icon" style="width: 32px; height: 32px; font-size: 14px; border-radius: 50%;">U</div>
+            </div>
+        </header>
+
+        <main class="view-container">
+            <!-- VIEW: OVERVIEW -->
+            <div id="view-overview" class="view">
+                
+                <div id="incidentsPanel" class="hidden">
+                    <h2 style="margin-bottom: 16px; font-size: 18px;">Active Incidents</h2>
+                    <div id="incidentsContainer"></div>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="card kpi-card">
+                        <span class="kpi-title">Total Anomalies</span>
+                        <span class="kpi-value" id="kpiTotal">0</span>
+                    </div>
+                    <div class="card kpi-card">
+                        <span class="kpi-title">High Severity</span>
+                        <span class="kpi-value" id="kpiHigh" style="color: var(--danger)">0</span>
+                    </div>
+                    <div class="card kpi-card">
+                        <span class="kpi-title">Active Sources</span>
+                        <span class="kpi-value" id="kpiSources">0</span>
+                    </div>
+                    <div class="card kpi-card">
+                        <span class="kpi-title">Live Buffer</span>
+                        <span class="kpi-value" id="kpiLive">0</span>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="card">
+                        <h3 style="margin-bottom: 16px;">Anomaly Timeline</h3>
+                        <div class="chart-box"><canvas id="chartLine"></canvas></div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;">Anomalies by Source</h3>
+                            <div class="chart-box" style="height: 200px;"><canvas id="chartBar"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;">Severity Distribution</h3>
+                            <div class="chart-box" style="height: 200px;"><canvas id="chartDoughnut"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: LIVESTREAM -->
+            <div id="view-livestream" class="view hidden">
+                <div class="toolbar" style="justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 style="margin-bottom: 4px;">Ingestion Stream</h2>
+                        <p style="color: var(--text-muted); font-size: 14px;">Viewing incoming raw logs <span id="liveStatusText" style="color: var(--success); font-weight: 600;">(Connected)</span></p>
+                    </div>
+                </div>
+                <div id="liveStreamContainer" class="live-stream-container data-list"></div>
+            </div>
+
+            <!-- VIEW: ANOMALIES -->
+            <div id="view-anomalies" class="view hidden">
+                <div class="toolbar">
+                    <input type="text" id="searchBox" placeholder="Search by message, trace id, or level...">
+                    <select id="sourceFilter">
+                        <option value="">All Sources</option>
+                    </select>
+                </div>
+                <div id="anomaliesContainer" class="data-list"></div>
+            </div>
+
+            <!-- VIEW: SETTINGS -->
+            <div id="view-settings" class="view hidden">
+                <div class="card" style="max-width: 600px;">
+                    <h2 style="margin-bottom: 8px;">Log Shipper Configuration</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 24px;">Generate an API key to allow external log shippers (fluentd, logstash) to authenticate and stream logs to this system.</p>
+                    
+                    <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                        <input type="text" id="apiKeyName" placeholder="Key name (e.g. production-k8s)">
+                        <button id="createKeyBtn" class="btn btn-primary">Generate</button>
+                    </div>
+
+                    <div style="background: var(--bg); padding: 16px; border-radius: var(--radius-md); border: 1px dashed var(--border);">
+                        <label style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; display: block;">Generated Token</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="shipperTokenResult" readonly placeholder="Waiting..." style="background: transparent;">
+                            <button id="copyKeyBtn" class="btn btn-outline">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+/* ======================== 
+   STATE & CONSTANTS
+======================== */
+const API_BASE = "http://127.0.0.1:8000";
+let isLoginMode = true;
+let refreshTimer = null;
+let logStream = null;
+let liveStreamStopped = true;
+let liveLogsBuffer = [];
+
+let chartLineInstance, chartBarInstance, chartDoughnutInstance;
+
+/* ======================== 
+   THEMING
+======================== */
+function applyTheme(theme) {
+    document.body.classList.toggle("dark", theme === "dark");
+    localStorage.setItem("theme", theme);
+    restyleCharts();
+}
+function toggleTheme() {
+    applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
+}
+document.getElementById('themeToggleLanding').addEventListener('click', toggleTheme);
+document.getElementById('themeToggleApp').addEventListener('click', toggleTheme);
+applyTheme(localStorage.getItem("theme") || "light");
+
+/* ======================== 
+   NAVIGATION LOGIC
+======================== */
+const views = ["overview", "livestream", "anomalies", "settings"];
+document.querySelectorAll(".nav-btn[data-target]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+        document.querySelectorAll(".nav-btn[data-target]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        
+        const target = btn.getAttribute("data-target");
+        document.getElementById("headerTitle").textContent = btn.textContent.trim();
+
+        views.forEach(v => {
+            const el = document.getElementById(`view-${v}`);
+            if (v === target) {
+                el.classList.remove("hidden");
+            } else {
+                el.classList.add("hidden");
+            }
+        });
+        
+        // Force chart resize when overview is selected
+        if(target === "overview") {
+            if(chartLineInstance) chartLineInstance.resize();
+            if(chartBarInstance) chartBarInstance.resize();
+            if(chartDoughnutInstance) chartDoughnutInstance.resize();
+        }
+    });
+});
+
+/* ======================== 
+   AUTHENTICATION
+======================== */
+function setAuthMode(mode) {
+    isLoginMode = (mode === "login");
+    document.getElementById("loginTab").classList.toggle("active", isLoginMode);
+    document.getElementById("registerTab").classList.toggle("active", !isLoginMode);
+    document.getElementById("authTitle").textContent = isLoginMode ? "Welcome Back" : "Create Account";
+    document.getElementById("authSubtitle").textContent = isLoginMode ? "Access your live streaming dashboard." : "Create an account to track anomalies locally.";
+    document.getElementById("authBtn").textContent = isLoginMode ? "Sign In" : "Register";
+    document.getElementById("authMessage").textContent = "";
+}
+
+document.getElementById("loginTab").addEventListener("click", () => setAuthMode("login"));
+document.getElementById("registerTab").addEventListener("click", () => setAuthMode("register"));
+
+document.getElementById("authBtn").addEventListener("click", async () => {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+    const msg = document.getElementById("authMessage");
+    const btn = document.getElementById("authBtn");
+    
+    msg.textContent = "";
+    btn.disabled = true;
+
+    try {
+        const ep = isLoginMode ? "login" : "register";
+        const res = await fetch(`${API_BASE}/${ep}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (isLoginMode && data.access_token) {
+            localStorage.setItem("token", data.access_token);
+            bootDashboard();
+        } else if (!isLoginMode && data.status) {
+            setAuthMode("login");
+            msg.style.color = "var(--success)";
+            msg.textContent = "Account created. You can sign in now.";
+        } else {
+            msg.style.color = "var(--danger)";
+            msg.textContent = data.detail || "Authentication failed.";
+        }
+    } catch(e) {
+        msg.style.color = "var(--danger)";
+        msg.textContent = "Unable to reach server.";
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("token");
+    stopPolling();
+    stopLiveStream();
+    document.getElementById("appShell").classList.add("hidden");
+    document.getElementById("landingView").classList.remove("hidden");
+});
+
+/* ======================== 
+   BOOT SEQUENCE
+======================== */
+if (localStorage.getItem("token")) bootDashboard();
+
+function bootDashboard() {
+    document.getElementById("landingView").classList.add("hidden");
+    document.getElementById("appShell").classList.remove("hidden");
+    startPolling();
+    startLiveStream();
+}
+
+function startPolling() {
+    fetchAnomalies();
+    fetchIncidents();
+    refreshTimer = setInterval(() => {
+        fetchAnomalies();
+        fetchIncidents();
+    }, 3000);
+}
+function stopPolling() { clearInterval(refreshTimer); }
+
+/* ======================== 
+   DATA FETCHING: ANOMALIES & INCIDENTS
+======================== */
+async function fetchAnomalies() {
+    const token = localStorage.getItem("token");
+    if(!token) return;
+    try {
+        const res = await fetch(`${API_BASE}/anomalies`, { headers: {"Authorization": "Bearer "+token} });
+        if(res.status === 401) return document.getElementById("logoutBtn").click();
+        const data = await res.json();
+        
+        // Prevent DOM wipe if user is chatting
+        const openChats = document.querySelectorAll('.chat-container:not(.hidden)');
+        if(openChats.length === 0) {
+            renderDashboard(data);
+        }
+    } catch(e) {}
+}
+
+async function fetchIncidents() {
+    const token = localStorage.getItem("token");
+    if(!token) return;
+    try {
+        const res = await fetch(`${API_BASE}/incidents`, { headers: {"Authorization": "Bearer "+token} });
+        const data = await res.json();
+        renderIncidents(data);
+    } catch(e) {}
+}
+
+/* ======================== 
+   RENDERING
+======================== */
+function renderIncidents(incidents) {
+    const panel = document.getElementById("incidentsPanel");
+    const container = document.getElementById("incidentsContainer");
+    if(incidents.length === 0) {
+        panel.classList.add("hidden");
+        return;
+    }
+    panel.classList.remove("hidden");
+    container.innerHTML = "";
+    incidents.forEach(inc => {
+        container.innerHTML += `
+            <div class="card incident-alert">
+                <div class="incident-header">
+                    <div class="incident-title">
+                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                        Incident Auto-Grouped
+                    </div>
+                    <span class="badge high">${inc.count} Anomalies</span>
+                </div>
+                <div class="log-meta">Started ${new Date(inc.first_seen).toLocaleString()} | Sources: ${inc.sources.join(", ")}</div>
+            </div>
+        `;
+    });
+}
+
+function renderDashboard(data) {
+    const search = document.getElementById("searchBox").value.toLowerCase();
+    const currentSource = document.getElementById("sourceFilter").value;
+    const sources = [...new Set(data.map(i => i.log?.source).filter(Boolean))].sort();
+
+    const sf = document.getElementById("sourceFilter");
+    sf.innerHTML = '<option value="">All Sources</option>';
+    sources.forEach(s => sf.add(new Option(s, s)));
+    sf.value = sources.includes(currentSource) ? currentSource : "";
+
+    const filtered = data.filter(item => {
+        const l = item.log || {};
+        const q = search;
+        const matchesSearch = !q || (l.message||"").toLowerCase().includes(q) || (l.source||"").toLowerCase().includes(q) || (l.level||"").toLowerCase().includes(q);
+        const matchesSource = !sf.value || l.source === sf.value;
+        return matchesSearch && matchesSource;
+    });
+
+    document.getElementById("kpiTotal").textContent = filtered.length;
+    document.getElementById("kpiHigh").textContent = filtered.filter(i => getSev(i.score) === "high").length;
+    document.getElementById("kpiSources").textContent = sources.length;
+
+    drawCharts(data, filtered);
+    renderAnomalies(filtered);
+}
+
+function renderAnomalies(filtered) {
+    const container = document.getElementById("anomaliesContainer");
+    container.innerHTML = "";
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg><p>No anomalies found for the current view.</p></div>`;
+        return;
+    }
+
+    [...filtered].reverse().forEach(item => {
+        const log = item.log;
+        if(!log) return;
+        const sev = getSev(item.score);
+        
+        const card = document.createElement("div");
+        card.className = "card";
+        
+        const content = document.createElement("div");
+        content.className = `log-item anomaly`;
+        content.innerHTML = `
+            <div class="log-meta">
+                <span>${new Date(log.timestamp).toLocaleString()} | ${log.source||"unknown"}</span>
+                <span>Score: ${Number(item.score||0).toFixed(3)}</span>
+            </div>
+            <div style="font-weight: 700; margin: 4px 0;" class="${sev==='high'?'text-danger':''}">${log.level||"UNKNOWN"} <span class="badge ${sev}">${sev}</span></div>
+            <div class="log-message">${log.message||""}</div>
+        `;
+
+        const actionBar = document.createElement("div");
+        actionBar.className = "action-row";
+        
+        const chatBtn = document.createElement("button");
+        chatBtn.className = "btn btn-outline";
+        chatBtn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg> AI Investigate`;
+        
+        const upBtn = document.createElement("button");
+        upBtn.className = "btn btn-ghost";
+        upBtn.innerHTML = `👍 ` + (item.feedback === "up" ? "Voted" : "");
+        if(item.feedback==="up") upBtn.style.color = "var(--success)";
+        
+        const downBtn = document.createElement("button");
+        downBtn.className = "btn btn-ghost";
+        downBtn.innerHTML = `👎 ` + (item.feedback === "down" ? "Voted" : "");
+        if(item.feedback==="down") downBtn.style.color = "var(--danger)";
+
+        actionBar.append(chatBtn, upBtn, downBtn);
+
+        const chatBox = document.createElement("div");
+        chatBox.className = "chat-container hidden";
+        
+        chatBtn.onclick = () => {
+            chatBox.classList.toggle("hidden");
+            if(!chatBox.classList.contains("hidden") && !chatBox.hasAttribute("data-loaded")) {
+                initChat(item._id, chatBox);
+            }
+        };
+        upBtn.onclick = () => submitFeedback(item._id, "up", upBtn, downBtn);
+        downBtn.onclick = () => submitFeedback(item._id, "down", upBtn, downBtn);
+
+        content.append(actionBar, chatBox);
+        card.appendChild(content);
+        container.appendChild(card);
+    });
+}
+
+function getSev(score) { return score <= -0.7 ? "high" : score <= -0.45 ? "medium" : "low"; }
+
+/* ======================== 
+   CHAT & FEEDBACK LOGIC
+======================== */
+async function submitFeedback(id, vote, up, down) {
+    const token = localStorage.getItem("token");
+    try {
+        await fetch(`${API_BASE}/anomalies/${id}/feedback`, {
+            method: "POST", headers: { "Authorization": "Bearer "+token, "Content-Type": "application/json" },
+            body: JSON.stringify({ vote })
+        });
+        up.innerHTML = vote==="up" ? "👍 Voted" : "👍";
+        up.style.color = vote==="up" ? "var(--success)" : "";
+        down.innerHTML = vote==="down" ? "👎 Voted" : "👎";
+        down.style.color = vote==="down" ? "var(--danger)" : "";
+    } catch(e) {}
+}
+
+async function initChat(id, box) {
+    box.setAttribute("data-loaded", "true");
+    box.innerHTML = `<div style="padding: 16px; color: var(--text-muted);">Loading context...</div>`;
+    
+    try {
+        const res = await fetch(`${API_BASE}/anomalies/${id}/chat`, {headers: {"Authorization": "Bearer "+localStorage.getItem("token")}});
+        const data = await res.json();
+        renderChatDOM(id, box, data.messages || []);
+    } catch(e) { box.innerHTML = `<div style="padding: 16px; color: var(--danger);">Failed to load chat.</div>`; }
+}
+
+function renderChatDOM(id, box, messages) {
+    box.innerHTML = `
+        <div class="chat-messages" id="msgs-${id}"></div>
+        <div class="chat-input-area">
+            <input type="text" id="in-${id}" placeholder="Ask Ollama about this issue...">
+            <button class="btn btn-primary" id="btn-${id}">Send</button>
+        </div>
+    `;
+    const msgDiv = document.getElementById(`msgs-${id}`);
+    const renderMsg = (role, text) => {
+        if(role==="system") return;
+        const div = document.createElement("div");
+        div.className = `chat-msg ${role==="user"?"user":"ai"}`;
+        div.innerHTML = `<strong>${role==="user"?"You":"Ollama"}</strong><div style="margin-top:4px; white-space:pre-wrap;">${text}</div>`;
+        msgDiv.appendChild(div);
+    };
+
+    if(messages.length <= 1) {
+        msgDiv.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px;" class="empty-chat">Analyze this log with local AI.</div>`;
+    } else {
+        messages.forEach(m => renderMsg(m.role, m.content));
+    }
+
+    document.getElementById(`btn-${id}`).onclick = async () => {
+        const input = document.getElementById(`in-${id}`);
+        const text = input.value.trim();
+        if(!text) return;
+        
+        input.value = "";
+        const emptyPlacer = msgDiv.querySelector('.empty-chat');
+        if(emptyPlacer) emptyPlacer.remove();
+
+        renderMsg("user", text);
+        msgDiv.scrollTop = msgDiv.scrollHeight;
+        
+        const loader = document.createElement("div");
+        loader.className = "chat-msg ai"; loader.textContent = "Ollama is thinking...";
+        msgDiv.appendChild(loader);
+
+        try {
+            const res = await fetch(`${API_BASE}/anomalies/${id}/chat`, {
+                method: "POST", headers: { "Authorization": "Bearer "+localStorage.getItem("token"), "Content-Type": "application/json" },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            loader.remove();
+            renderMsg("assistant", data.reply || "No response");
+            msgDiv.scrollTop = msgDiv.scrollHeight;
+        } catch(e) { loader.textContent = "API Error"; }
+    };
+}
+
+document.getElementById("searchBox").addEventListener("input", fetchAnomalies);
+document.getElementById("sourceFilter").addEventListener("change", fetchAnomalies);
+
+/* ======================== 
+   LIVE STREAM LOGIC
+======================== */
+function startLiveStream() {
+    stopLiveStream();
+    const token = localStorage.getItem("token");
+    if(!token) return;
+    
+    liveStreamStopped = false;
+    logStream = new EventSource(`${API_BASE}/logs/stream/sse?token=${encodeURIComponent(token)}`);
+    logStream.onmessage = e => {
+        const log = JSON.parse(e.data);
+        liveLogsBuffer.unshift(log);
+        liveLogsBuffer = liveLogsBuffer.slice(0, 100);
+        document.getElementById("kpiLive").textContent = liveLogsBuffer.length;
+        renderLiveLogs();
+    };
+    logStream.onerror = () => document.getElementById("liveStatusText").textContent = "(Reconnecting...)";
+    logStream.onopen = () => document.getElementById("liveStatusText").textContent = "(Connected)";
+}
+function stopLiveStream() {
+    liveStreamStopped = true;
+    if(logStream) logStream.close();
+}
+
+function renderLiveLogs() {
+    const container = document.getElementById("liveStreamContainer");
+    container.innerHTML = "";
+    liveLogsBuffer.forEach(log => {
+        const div = document.createElement("div");
+        div.className = "log-item";
+        div.innerHTML = `
+            <div style="display:flex; justify-content: space-between; margin-bottom: 4px;">
+                <span style="color: #64748b;">${new Date(log.timestamp).toLocaleTimeString()} | ${log.source||"unknown"}</span>
+                <span style="color: ${log.level==='ERROR'?'#ef4444':'#10b981'}; font-weight: 700;">${log.level}</span>
+            </div>
+            <div>${log.message}</div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+/* ======================== 
+   CHARTS
+======================== */
+function chartTheme() {
+    const style = getComputedStyle(document.body);
+    return {
+        txt: style.getPropertyValue("--text-muted").trim() || "#94a3b8",
+        grid: style.getPropertyValue("--border").trim() || "#e2e8f0"
+    };
+}
+
+function restyleCharts() {
+    const t = chartTheme();
+    [chartLineInstance, chartBarInstance, chartDoughnutInstance].forEach(c => {
+        if(!c) return;
+        c.options.plugins.legend.labels.color = t.txt;
+        if(c.options.scales?.x) { c.options.scales.x.ticks.color = t.txt; c.options.scales.x.grid.color = t.grid; }
+        if(c.options.scales?.y) { c.options.scales.y.ticks.color = t.txt; c.options.scales.y.grid.color = t.grid; }
+        c.update();
+    });
+}
+
+function drawCharts(all, filtered) {
+    const t = chartTheme();
+    const sources={}, sev={high:0, medium:0, low:0}, trends={};
+    all.forEach(i => {
+        const s = i.log?.source||"unknown"; sources[s]=(sources[s]||0)+1;
+        sev[getSev(i.score)]++;
+        const d = new Date(i.log?.timestamp);
+        const l = Number.isNaN(d.getTime()) ? "u" : `${d.getHours()}:00`;
+        trends[l] = (trends[l]||0)+1;
+    });
+
+    const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: t.txt } } } };
+    
+    if(chartBarInstance) chartBarInstance.destroy();
+    chartBarInstance = new Chart(document.getElementById("chartBar"), {
+        type: "bar",
+        data: { labels: Object.keys(sources), datasets: [{ label: "Anomalies", data: Object.values(sources), backgroundColor: "#4f46e5", borderRadius: 4 }] },
+        options: { ...opts, scales: { x: { grid: {display: false}, ticks: {color: t.txt} }, y: { grid: {color: t.grid}, ticks: {color: t.txt, precision: 0} } } }
+    });
+
+    if(chartDoughnutInstance) chartDoughnutInstance.destroy();
+    chartDoughnutInstance = new Chart(document.getElementById("chartDoughnut"), {
+        type: "doughnut",
+        data: { labels: ["High", "Medium", "Low"], datasets: [{ data: [sev.high, sev.medium, sev.low], backgroundColor: ["#ef4444", "#f59e0b", "#10b981"], borderWidth: 0 }] },
+        options: { ...opts, cutout: "70%" }
+    });
+
+    const trK = Object.keys(trends).slice(-12);
+    if(chartLineInstance) chartLineInstance.destroy();
+    chartLineInstance = new Chart(document.getElementById("chartLine"), {
+        type: "line",
+        data: { labels: trK, datasets: [{ label: "Timeline", data: trK.map(k=>trends[k]), borderColor: "#0ea5e9", backgroundColor: "rgba(14, 165, 233, 0.1)", fill: true, tension: 0.4 }] },
+        options: { ...opts, scales: { x: { grid: {display: false}, ticks: {color: t.txt} }, y: { grid: {color: t.grid}, ticks: {color: t.txt, precision: 0} } } }
+    });
+}
+
+/* ======================== 
+   SETTINGS API KEY
+======================== */
+document.getElementById("createKeyBtn").onclick = async () => {
+    const btn = document.getElementById("createKeyBtn");
+    btn.disabled = true; btn.textContent = "Wait...";
+    try {
+        const res = await fetch(`${API_BASE}/api-keys`, {
+            method: "POST", headers: { "Authorization": "Bearer "+localStorage.getItem("token"), "Content-Type": "application/json" },
+            body: JSON.stringify({ name: document.getElementById("apiKeyName").value||"shipper", allowed_sources: [] })
+        });
+        const data = await res.json();
+        document.getElementById("shipperTokenResult").value = data.api_key;
+        btn.textContent = "Generated";
+    } catch(e) { btn.textContent = "Failed"; } finally { setTimeout(()=>btn.disabled=false, 2000); }
+};
+
+document.getElementById("copyKeyBtn").onclick = () => {
+    const val = document.getElementById("shipperTokenResult").value;
+    if(val) navigator.clipboard.writeText(val);
+    document.getElementById("copyKeyBtn").textContent = "Copied!";
+    setTimeout(() => document.getElementById("copyKeyBtn").textContent = "Copy", 2000);
+};
+
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+redis
+pymongo
+python-jose
+passlib[bcrypt]
+requests
